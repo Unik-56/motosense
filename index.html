@@ -1,307 +1,230 @@
 
-<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="theme-color" content="#080d18">
-<title>MotoSense | Motorcycle Dynamics</title>
-
-<style>
-:root {
-  --bg:#080d18;
-  --panel:#111a2b;
-  --panel2:#162238;
-  --border:#25334a;
-  --text:#edf3ff;
-  --muted:#8c9bb4;
-  --cyan:#35d6e8;
-  --green:#39d98a;
-  --orange:#ffb454;
-  --red:#ff647c;
-}
-* {box-sizing:border-box}
-body {
-  margin:0;
-  background:var(--bg);
-  color:var(--text);
-  font-family:Inter,Segoe UI,Arial,sans-serif;
-}
-button {font:inherit;cursor:pointer}
-header {
-  display:flex;justify-content:space-between;align-items:center;
-  padding:20px 5%;border-bottom:1px solid var(--border);
-  background:#0b1220;position:sticky;top:0;z-index:5;
-}
-.brand {display:flex;align-items:center;gap:12px}
-.logo {
-  width:42px;height:42px;border-radius:12px;
-  display:grid;place-items:center;background:#153c4b;
-  color:var(--cyan);font-size:23px;font-weight:800;
-}
-.brand h1 {font-size:19px;margin:0;letter-spacing:1px}
-.brand small {color:var(--muted);font-size:10px;letter-spacing:2px}
-.status {font-size:12px;color:var(--muted)}
-.dot {
-  display:inline-block;width:8px;height:8px;border-radius:50%;
-  background:var(--orange);margin-right:7px;
-}
-main {max-width:1250px;margin:auto;padding:30px 5% 60px}
-.eyebrow {color:var(--cyan);font-size:11px;letter-spacing:2px;font-weight:bold}
-h2 {font-size:29px;margin:9px 0}
-.subtitle {color:var(--muted);font-size:14px;line-height:1.6}
-.toolbar {
-  display:flex;gap:10px;flex-wrap:wrap;margin:25px 0;
-}
-.btn {
-  border:1px solid var(--border);background:var(--panel2);
-  color:var(--text);padding:12px 19px;border-radius:9px;
-  font-weight:600;
-}
-.btn.primary {background:var(--cyan);color:#06121a;border-color:var(--cyan)}
-.btn.stop {background:#351a28;color:#ff9cad;border-color:#713448}
-.btn:disabled {opacity:.4;cursor:not-allowed}
-.grid {
-  display:grid;grid-template-columns:repeat(4,1fr);
-  gap:15px;margin-bottom:18px;
-}
-.panel {
-  background:var(--panel);border:1px solid var(--border);
-  border-radius:15px;padding:20px;margin-bottom:18px;
-  min-width:0;
-}
-.metric-label {color:var(--muted);font-size:12px}
-.metric-value {font-size:29px;font-weight:750;margin:12px 0 5px}
-.metric-unit {font-size:12px;color:var(--muted)}
-.metric-note {font-size:11px;color:var(--muted)}
-.panel-heading {
-  display:flex;justify-content:space-between;align-items:center;
-  gap:10px;margin-bottom:17px;
-}
-.panel-heading h3 {font-size:15px;margin:0}
-.tag {
-  font-size:10px;color:var(--cyan);background:#12313c;
-  padding:6px 9px;border-radius:20px;
-}
-.chart-wrap {height:240px;position:relative}
-canvas {width:100%;height:100%;display:block}
-.sensor-grid {
-  display:grid;grid-template-columns:repeat(3,1fr);gap:12px;
-}
-.sensor-box {
-  padding:15px;background:var(--panel2);border-radius:10px;
-}
-.sensor-box small {color:var(--muted)}
-.sensor-box strong {display:block;font-size:20px;margin-top:9px}
-.two-col {display:grid;grid-template-columns:1.3fr 1fr;gap:18px}
-.event-list {max-height:230px;overflow:auto}
-.event {
-  display:flex;justify-content:space-between;gap:10px;
-  padding:12px 0;border-bottom:1px solid var(--border);
-  font-size:12px;
-}
-.event span:last-child {color:var(--muted)}
-.empty {color:var(--muted);font-size:13px;padding:20px 0}
-input[type=range] {width:100%;accent-color:var(--cyan)}
-.info {
-  color:var(--muted);font-size:12px;line-height:1.7;
-}
-.info strong {color:var(--text)}
-footer {
-  text-align:center;border-top:1px solid var(--border);
-  padding:25px;color:var(--muted);font-size:11px;
-}
-@media(max-width:850px) {
-  .grid {grid-template-columns:repeat(2,1fr)}
-  .two-col {grid-template-columns:1fr}
-}
-@media(max-width:480px) {
-  header {padding:14px 5%}
-  main {padding-top:23px}
-  .brand h1 {font-size:16px}
-  h2 {font-size:24px}
-  .sensor-grid {grid-template-columns:1fr}
-  .metric-value {font-size:25px}
-}
-</style>
-</head>
-
-<body>
-<header>
-  <div class="brand">
-    <div class="logo">M</div>
-    <div>
-      <h1>MOTOSENSE</h1>
-      <small>MOTORCYCLE DYNAMICS LAB</small>
-    </div>
-  </div>
-  <div class="status"><span class="dot" id="statusDot"></span><span id="statusText">STANDBY</span></div>
-</header>
-
-<main>
-  <div class="eyebrow">ENGINEERING MONITORING SYSTEM / V3.0</div>
-  <h2>Vehicle Dynamics Dashboard</h2>
-  <p class="subtitle">Experimental monitoring of phone acceleration and GPS data for motorcycle road-condition research.</p>
-
-  <div class="toolbar">
-    <button class="btn primary" id="startBtn">▶ Start Monitoring</button>
-    <button class="btn stop" id="stopBtn" disabled>■ Stop</button>
-    <button class="btn" id="exportBtn">↓ Export CSV</button>
-    <button class="btn" id="clearBtn">Clear History</button>
-  </div>
-
-  <section class="grid">
-    <div class="panel">
-      <div class="metric-label">GPS VELOCITY</div>
-      <div class="metric-value" id="speed">--</div>
-      <div class="metric-unit">km/h</div>
-      <div class="metric-note">GPS-derived speed</div>
-    </div>
-    <div class="panel">
-      <div class="metric-label">ACCELERATION MAGNITUDE</div>
-      <div class="metric-value" id="accel">--</div>
-      <div class="metric-unit">m/s²</div>
-      <div class="metric-note">Dynamic estimate, if available</div>
-    </div>
-    <div class="panel">
-      <div class="metric-label">PEAK RECORDED VALUE</div>
-      <div class="metric-value" id="peak">0.00</div>
-      <div class="metric-unit">m/s²</div>
-      <div class="metric-note">During this session</div>
-    </div>
-    <div class="panel">
-      <div class="metric-label">DETECTED EVENTS</div>
-      <div class="metric-value" id="eventsCount">0</div>
-      <div class="metric-unit">events</div>
-      <div class="metric-note">Experimental threshold events</div>
-    </div>
-  </section>
-
-  <section class="panel">
-    <div class="panel-heading">
-      <h3>Live Acceleration Signal</h3>
-      <span class="tag">X / Y / Z AXES</span>
-    </div>
-    <div class="chart-wrap">
-      <canvas id="chart"></canvas>
-    </div>
-    <p class="info">The graph displays acceleration components reported by the phone. These depend on phone orientation and may include gravity.</p>
-  </section>
-
-  <div class="two-col">
-    <section class="panel">
-      <div class="panel-heading">
-        <h3>Sensor Measurements</h3>
-        <span class="tag">LIVE DATA</span>
-      </div>
-      <div class="sensor-grid">
-        <div class="sensor-box"><small>X AXIS</small><strong id="xVal">--</strong></div>
-        <div class="sensor-box"><small>Y AXIS</small><strong id="yVal">--</strong></div>
-        <div class="sensor-box"><small>Z AXIS</small><strong id="zVal">--</strong></div>
-      </div>
-      <p class="info" id="sensorInfo">Waiting for sensor permission.</p>
-    </section>
-
-    <section class="panel">
-      <div class="panel-heading">
-        <h3>GPS Information</h3>
-        <span class="tag">LOCATION</span>
-      </div>
-      <p class="info">Latitude: <strong id="latitude">--</strong></p>
-      <p class="info">Longitude: <strong id="longitude">--</strong></p>
-      <p class="info">GPS accuracy: <strong id="accuracy">--</strong></p>
-      <p class="info">GPS data requires location permission and a supported device.</p>
-    </section>
-  </div>
-
-  <div class="two-col">
-    <section class="panel">
-      <div class="panel-heading">
-        <h3>Event History</h3>
-        <span class="tag">SESSION LOG</span>
-      </div>
-      <div class="event-list" id="eventList">
-        <div class="empty">No events recorded yet.</div>
-      </div>
-    </section>
-
-    <section class="panel">
-      <div class="panel-heading">
-        <h3>Detection Settings</h3>
-        <span class="tag">EXPERIMENTAL</span>
-      </div>
-      <p class="info">Acceleration threshold: <strong id="thresholdLabel">3.0 m/s²</strong></p>
-      <input type="range" id="threshold" min="1" max="10" step="0.5" value="3">
-      <p class="info">Adjust the threshold for experimental event logging. This is not a validated road-damage classifier.</p>
-    </section>
-  </div>
-
-  <section class="panel">
-    <div class="panel-heading">
-      <h3>Engineering Model</h3>
-      <span class="tag">QUARTER-CAR CONCEPT</span>
-    </div>
-    <p class="info">
-      A simplified suspension model is commonly represented as:
-    </p>
-    <div style="font-size:20px;text-align:center;padding:15px;color:var(--cyan)">
-      mẍ + cẋ + kx = F(t)
-    </div>
-    <p class="info">
-      <strong>m</strong> = effective mass,
-      <strong>c</strong> = damping coefficient,
-      <strong>k</strong> = spring stiffness,
-      <strong>x</strong> = suspension displacement,
-      <strong>F(t)</strong> = external force.
-    </p>
-    <p class="info">MotoSense currently records phone motion and GPS information. It does not directly measure suspension travel, spring force, damping coefficient, or suspension damage. Those require additional sensors, known parameters, and validation.</p>
-  </section>
-
-  <section class="panel">
-    <div class="panel-heading"><h3>System Information</h3></div>
-    <p class="info">Platform: <strong id="platform">--</strong></p>
-    <p class="info">Browser: <strong id="browser">--</strong></p>
-    <p class="info">Session: <strong id="session">Not started</strong></p>
-    <p class="info">Data storage: <strong>Local browser storage</strong></p>
-  </section>
-</main>
-
-<footer>MOTOSENSE V3.0 · EXPERIMENTAL ENGINEERING PROJECT · 2026</footer>
-
 <script>
 const $ = id => document.getElementById(id);
 
 let running = false;
 let watchId = null;
+let motionListener = null;
 let lastEventTime = 0;
 let peak = 0;
 let eventCount = 0;
 let samples = [];
 let history = [];
 let sessionStart = null;
-let motionListener = null;
-let linearAvailable = false;
 let gpsSpeed = null;
+let latitude = null;
+let longitude = null;
+let gpsAccuracy = null;
+
+// Gravity estimation for phones without linear acceleration.
+let gravity = null;
+let lastMotionTime = null;
+const GRAVITY_FILTER_TIME = 0.8;
+
+// IndexedDB storage.
+let db = null;
+let pendingRows = [];
+let flushTimer = null;
+let storageReady = false;
 
 const MAX_POINTS = 90;
+
+function format(value, digits = 2) {
+  return Number.isFinite(value) ? value.toFixed(digits) : "--";
+}
 
 function setStatus(text, color) {
   $("statusText").textContent = text;
   $("statusDot").style.background = color;
 }
 
-function format(value) {
-  return Number.isFinite(value) ? value.toFixed(2) : "--";
+// ---------- DATABASE ----------
+
+function openDatabase() {
+  return new Promise((resolve, reject) => {
+    if (!("indexedDB" in window)) {
+      reject(new Error("IndexedDB is not supported."));
+      return;
+    }
+
+    const request = indexedDB.open("MotoSenseDB", 1);
+
+    request.onupgradeneeded = event => {
+      const database = event.target.result;
+
+      if (!database.objectStoreNames.contains("samples")) {
+        database.createObjectStore("samples", {
+          keyPath: "id",
+          autoIncrement: true
+        });
+      }
+    };
+
+    request.onsuccess = () => {
+      db = request.result;
+      resolve(db);
+    };
+
+    request.onerror = () => reject(request.error);
+  });
 }
+
+function saveBatch(rows) {
+  return new Promise((resolve, reject) => {
+    if (!db || !rows.length) {
+      resolve();
+      return;
+    }
+
+    const transaction = db.transaction("samples", "readwrite");
+    const store = transaction.objectStore("samples");
+
+    rows.forEach(row => store.add(row));
+
+    transaction.oncomplete = () => resolve();
+    transaction.onerror = () => reject(transaction.error);
+    transaction.onabort = () => reject(transaction.error);
+  });
+}
+
+async function flushRows() {
+  if (!pendingRows.length || !db) return;
+
+  const batch = pendingRows.splice(0, pendingRows.length);
+
+  try {
+    await saveBatch(batch);
+  } catch (error) {
+    // Keep failed data in memory for another attempt.
+    pendingRows.unshift(...batch);
+    console.error("MotoSense storage error:", error);
+  }
+}
+
+function queueRow(row) {
+  pendingRows.push(row);
+
+  if (pendingRows.length >= 25) {
+    flushRows();
+  }
+}
+
+function startFlushTimer() {
+  if (flushTimer) clearInterval(flushTimer);
+  flushTimer = setInterval(flushRows, 2000);
+}
+
+async function readAllRows() {
+  await openDatabase();
+
+  return new Promise((resolve, reject) => {
+    const transaction = db.transaction("samples", "readonly");
+    const request = transaction.objectStore("samples").getAll();
+
+    request.onsuccess = () => resolve(request.result || []);
+    request.onerror = () => reject(request.error);
+  });
+}
+
+async function clearStoredRows() {
+  await openDatabase();
+
+  return new Promise((resolve, reject) => {
+    const transaction = db.transaction("samples", "readwrite");
+    transaction.objectStore("samples").clear();
+
+    transaction.oncomplete = () => resolve();
+    transaction.onerror = () => reject(transaction.error);
+  });
+}
+
+// ---------- EVENT HISTORY ----------
+
+function saveEvents() {
+  try {
+    localStorage.setItem(
+      "motosense_history",
+      JSON.stringify(history)
+    );
+  } catch (error) {
+    console.error("Could not save event history:", error);
+  }
+}
+
+function loadEvents() {
+  try {
+    history = JSON.parse(
+      localStorage.getItem("motosense_history") || "[]"
+    );
+
+    if (!Array.isArray(history)) history = [];
+  } catch (error) {
+    history = [];
+  }
+
+  eventCount = history.length;
+  $("eventsCount").textContent = eventCount;
+  renderEvents();
+}
+
+function renderEvents() {
+  const list = $("eventList");
+
+  if (!history.length) {
+    list.innerHTML =
+      '<div class="empty">No events recorded yet.</div>';
+    return;
+  }
+
+  list.innerHTML = history.slice().reverse().map(event => {
+    const type = String(event.type || "Event");
+    const value = String(event.value || "--");
+    const time = String(event.time || "");
+
+    return `
+      <div class="event">
+        <span>${type} · ${value} m/s²</span>
+        <span>${time}</span>
+      </div>
+    `;
+  }).join("");
+}
+
+function recordEvent(value) {
+  const now = Date.now();
+
+  if (now - lastEventTime < 1200) return;
+  lastEventTime = now;
+
+  history.push({
+    type: "Threshold event",
+    value: format(value),
+    time: new Date().toLocaleString()
+  });
+
+  eventCount = history.length;
+
+  $("eventsCount").textContent = eventCount;
+
+  saveEvents();
+  renderEvents();
+}
+
+// ---------- CHART ----------
 
 function drawChart() {
   const canvas = $("chart");
   const rect = canvas.getBoundingClientRect();
+
+  if (!rect.width || !rect.height) return;
+
   const dpr = window.devicePixelRatio || 1;
+
   canvas.width = rect.width * dpr;
   canvas.height = rect.height * dpr;
+
   const ctx = canvas.getContext("2d");
-  ctx.scale(dpr, dpr);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
   const w = rect.width;
   const h = rect.height;
@@ -321,9 +244,9 @@ function drawChart() {
   }
 
   const axes = [
-    {key:"x", color:"#35d6e8"},
-    {key:"y", color:"#39d98a"},
-    {key:"z", color:"#ffb454"}
+    { key: "x", color: "#35d6e8" },
+    { key: "y", color: "#39d98a" },
+    { key: "z", color: "#ffb454" }
   ];
 
   axes.forEach(axis => {
@@ -332,8 +255,13 @@ function drawChart() {
     ctx.beginPath();
 
     samples.forEach((point, i) => {
-      const x = samples.length > 1 ? i * w / (MAX_POINTS - 1) : 0;
-      const y = mid - Math.max(-12, Math.min(12, point[axis.key])) * scale;
+      const x = samples.length > 1
+        ? i * w / (MAX_POINTS - 1)
+        : 0;
+
+      const y = mid -
+        Math.max(-12, Math.min(12, point[axis.key])) * scale;
+
       if (i === 0) ctx.moveTo(x, y);
       else ctx.lineTo(x, y);
     });
@@ -342,112 +270,138 @@ function drawChart() {
   });
 }
 
-function updateGraph(x,y,z) {
-  samples.push({x,y,z});
-  if (samples.length > MAX_POINTS) samples.shift();
+function updateGraph(x, y, z) {
+  samples.push({ x, y, z });
+
+  if (samples.length > MAX_POINTS) {
+    samples.shift();
+  }
+
   drawChart();
 }
 
-function renderEvents() {
-  const list = $("eventList");
-  if (!history.length) {
-    list.innerHTML = '<div class="empty">No events recorded yet.</div>';
-    return;
-  }
-
-  list.innerHTML = history.slice().reverse().map(e =>
-    `<div class="event"><span>${e.type} · ${e.value} m/s²</span><span>${e.time}</span></div>`
-  ).join("");
-}
-
-function recordEvent(value) {
-  const now = Date.now();
-  if (now - lastEventTime < 1200) return;
-  lastEventTime = now;
-
-  const event = {
-    type: "Threshold event",
-    value: format(value),
-    time: new Date().toLocaleTimeString()
-  };
-
-  history.push(event);
-  eventCount++;
-  $("eventsCount").textContent = eventCount;
-  renderEvents();
-
-  try {
-    localStorage.setItem("motosense_history", JSON.stringify(history));
-  } catch(e) {}
-}
+// ---------- ACCELERATION PROCESSING ----------
 
 function processMotion(event) {
   if (!running) return;
 
-  const a = event.acceleration;
-  const g = event.accelerationIncludingGravity;
+  const linear = event.acceleration;
+  const raw = event.accelerationIncludingGravity;
 
-  let x, y, z, magnitude;
+  let x, y, z;
+  let magnitude;
+  let method;
 
-  if (a && a.x !== null && a.y !== null && a.z !== null) {
-    x = a.x || 0;
-    y = a.y || 0;
-    z = a.z || 0;
-    linearAvailable = true;
-    $("sensorInfo").textContent = "Using device linear acceleration data where supported.";
+  if (
+    linear &&
+    linear.x !== null &&
+    linear.y !== null &&
+    linear.z !== null
+  ) {
+    // Preferred: gravity-free sensor readings.
+    x = linear.x || 0;
+    y = linear.y || 0;
+    z = linear.z || 0;
+
     magnitude = Math.sqrt(x*x + y*y + z*z);
-  } else if (g && g.x !== null && g.y !== null && g.z !== null) {
-    x = g.x || 0;
-    y = g.y || 0;
-    z = g.z || 0;
-    linearAvailable = false;
-    $("sensorInfo").textContent = "Raw acceleration includes gravity. Magnitude-based estimate is not reliable when orientation changes.";
-    const rawMagnitude = Math.sqrt(x*x + y*y + z*z);
-    magnitude = Math.abs(rawMagnitude - 9.81);
+    method = "Linear acceleration sensor";
+  } else if (
+    raw &&
+    raw.x !== null &&
+    raw.y !== null &&
+    raw.z !== null
+  ) {
+    // Fallback: estimate gravity independently on each axis.
+    const rx = raw.x || 0;
+    const ry = raw.y || 0;
+    const rz = raw.z || 0;
+
+    const now = event.timeStamp || performance.now();
+
+    if (!gravity || lastMotionTime === null) {
+      gravity = { x: rx, y: ry, z: rz };
+      lastMotionTime = now;
+
+      x = 0;
+      y = 0;
+      z = 0;
+    } else {
+      const dt = Math.max(
+        0.001,
+        Math.min(0.25, (now - lastMotionTime) / 1000)
+      );
+
+      lastMotionTime = now;
+
+      const alpha = dt / (GRAVITY_FILTER_TIME + dt);
+
+      gravity.x += alpha * (rx - gravity.x);
+      gravity.y += alpha * (ry - gravity.y);
+      gravity.z += alpha * (rz - gravity.z);
+
+      x = rx - gravity.x;
+      y = ry - gravity.y;
+      z = rz - gravity.z;
+    }
+
+    magnitude = Math.sqrt(x*x + y*y + z*z);
+    method = "Per-axis gravity-filter estimate";
   } else {
-    $("sensorInfo").textContent = "No usable acceleration values received.";
+    $("sensorInfo").textContent =
+      "No usable acceleration readings received.";
     return;
   }
+
+  $("sensorInfo").textContent =
+    "Measurement: " + method +
+    ". Phone orientation and sensor calibration can affect results.";
 
   $("xVal").textContent = format(x) + " m/s²";
   $("yVal").textContent = format(y) + " m/s²";
   $("zVal").textContent = format(z) + " m/s²";
+
   $("accel").textContent = format(magnitude);
 
   peak = Math.max(peak, magnitude);
   $("peak").textContent = format(peak);
 
-  updateGraph(x,y,z);
+  updateGraph(x, y, z);
 
   const threshold = Number($("threshold").value);
-  if (magnitude >= threshold) recordEvent(magnitude);
 
-  const row = {
-    time: new Date().toISOString(),
-    x: format(x), y: format(y), z: format(z),
-    magnitude: format(magnitude),
-    speed: gpsSpeed === null ? "" : format(gpsSpeed)
-  };
-
-  if (running) {
-    if (samples.length % 5 === 0) {
-      try {
-        const stored = JSON.parse(localStorage.getItem("motosense_data") || "[]");
-        stored.push(row);
-        localStorage.setItem("motosense_data", JSON.stringify(stored.slice(-5000)));
-      } catch(e) {}
-    }
+  if (magnitude >= threshold) {
+    recordEvent(magnitude);
   }
+
+  // Save location with each measurement.
+  queueRow({
+    time: new Date().toISOString(),
+    x: format(x),
+    y: format(y),
+    z: format(z),
+    magnitude: format(magnitude),
+    speed: gpsSpeed === null ? "" : format(gpsSpeed),
+    latitude: latitude === null ? "" : latitude,
+    longitude: longitude === null ? "" : longitude,
+    gpsAccuracy: gpsAccuracy === null ? "" : gpsAccuracy,
+    method: method
+  });
 }
+
+// ---------- PERMISSIONS AND MONITORING ----------
 
 async function requestMotionPermission() {
   if (typeof DeviceMotionEvent === "undefined") {
-    throw new Error("Motion sensors are not supported by this browser.");
+    throw new Error("Motion sensors are not supported.");
   }
 
   if (typeof DeviceMotionEvent.requestPermission === "function") {
-    const permission = await DeviceMotionEvent.requestPermission();
-    if (permission !== "granted") throw new Error("Motion permission was not granted.");
+    const permission =
+      await DeviceMotionEvent.requestPermission();
+
+    if (permission !== "granted") {
+      throw new Error("Motion permission was not granted.");
+    }
   }
 }
 
@@ -455,18 +409,22 @@ async function startMonitoring() {
   if (running) return;
 
   try {
+    await openDatabase();
+
     await requestMotionPermission();
 
     running = true;
     peak = 0;
-    eventCount = 0;
     lastEventTime = 0;
     samples = [];
+    gravity = null;
+    lastMotionTime = null;
+
     sessionStart = new Date();
 
     $("peak").textContent = "0.00";
-    $("eventsCount").textContent = "0";
     $("session").textContent = sessionStart.toLocaleString();
+
     $("startBtn").disabled = true;
     $("stopBtn").disabled = false;
 
@@ -475,35 +433,53 @@ async function startMonitoring() {
     motionListener = processMotion;
     window.addEventListener("devicemotion", motionListener);
 
-    if ("geolocation" in navigator) {
-      watchId = navigator.geolocation.watchPosition(position => {
-        const c = position.coords;
-        $("latitude").textContent = format(c.latitude);
-        $("longitude").textContent = format(c.longitude);
-        $("accuracy").textContent = format(c.accuracy) + " m";
+    startFlushTimer();
 
-        if (c.speed !== null && Number.isFinite(c.speed)) {
-          gpsSpeed = c.speed * 3.6;
-          $("speed").textContent = format(gpsSpeed);
+    if ("geolocation" in navigator) {
+      watchId = navigator.geolocation.watchPosition(
+        position => {
+          const c = position.coords;
+
+          latitude = c.latitude;
+          longitude = c.longitude;
+          gpsAccuracy = c.accuracy;
+
+          $("latitude").textContent = format(latitude, 6);
+          $("longitude").textContent = format(longitude, 6);
+          $("accuracy").textContent =
+            format(gpsAccuracy, 1) + " m";
+
+          if (c.speed !== null && Number.isFinite(c.speed)) {
+            gpsSpeed = c.speed * 3.6;
+            $("speed").textContent = format(gpsSpeed);
+          }
+        },
+        error => {
+          $("sensorInfo").textContent =
+            "GPS unavailable: " + error.message;
+        },
+        {
+          enableHighAccuracy: true,
+          maximumAge: 1000,
+          timeout: 10000
         }
-      }, error => {
-        $("sensorInfo").textContent += " GPS unavailable: " + error.message;
-      }, {
-        enableHighAccuracy: true,
-        maximumAge: 1000,
-        timeout: 10000
-      });
+      );
     }
-  } catch(error) {
-    alert("Could not start monitoring: " + error.message +
-      "\n\nOpen this website using HTTPS and check your device permissions.");
+
+  } catch (error) {
+    alert(
+      "Could not start MotoSense:\n" +
+      error.message +
+      "\n\nOpen the website using HTTPS and check permissions."
+    );
   }
 }
 
-function stopMonitoring() {
+async function stopMonitoring() {
   if (!running) return;
 
   running = false;
+
   window.removeEventListener("devicemotion", motionListener);
 
   if (watchId !== null) {
@@ -511,66 +487,149 @@ function stopMonitoring() {
     watchId = null;
   }
 
+  if (flushTimer) {
+    clearInterval(flushTimer);
+    flushTimer = null;
+  }
+
+  await flushRows();
+
   $("startBtn").disabled = false;
   $("stopBtn").disabled = true;
   $("session").textContent = "Stopped";
+
   setStatus("STANDBY", "#ffb454");
 }
 
-function exportCSV() {
-  let rows = JSON.parse(localStorage.getItem("motosense_data") || "[]");
+// ---------- CSV EXPORT ----------
 
-  if (!rows.length) {
-    alert("No recorded data available yet.");
+async function exportCSV() {
+  try {
+    if (running) {
+      await flushRows();
+    }
+
+    const rows = await readAllRows();
+
+    if (!rows.length) {
+      alert("No sensor measurements are available yet.");
+      return;
+    }
+
+    const headers = [
+      "time",
+      "x",
+      "y",
+      "z",
+      "magnitude",
+      "speed",
+      "latitude",
+      "longitude",
+      "gpsAccuracy",
+      "method"
+    ];
+
+    const escapeCSV = value =>
+      '"' + String(value ?? "").replace(/"/g, '""') + '"';
+
+    const csv = [
+      headers.join(","),
+      ...rows.map(row =>
+        headers.map(header => escapeCSV(row[header])).join(",")
+      )
+    ].join("\r\n");
+
+    const blob = new Blob(
+      ["\uFEFF" + csv],
+      { type: "text/csv;charset=utf-8;" }
+    );
+
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+
+    link.href = url;
+    link.download = "motosense-data.csv";
+
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+
+    URL.revokeObjectURL(url);
+
+  } catch (error) {
+    alert("CSV export failed: " + error.message);
+  }
+}
+
+// ---------- CLEAR DATA ----------
+
+async function clearAllData() {
+  if (!confirm("Delete all MotoSense measurements and events?")) {
     return;
   }
 
-  const headers = ["time","x","y","z","magnitude","speed"];
-  const csv = [
-    headers.join(","),
-    ...rows.map(row => headers.map(h => `"${String(row[h] ?? "").replace(/"/g,'""')}"`).join(","))
-  ].join("\n");
+  try {
+    pendingRows = [];
+    history = [];
+    eventCount = 0;
 
-  const blob = new Blob([csv], {type:"text/csv;charset=utf-8;"});
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = "motosense-data.csv";
-  a.click();
-  URL.revokeObjectURL(url);
+    $("eventsCount").textContent = "0";
+
+    saveEvents();
+    renderEvents();
+
+    await clearStoredRows();
+
+    // Clear old V3 localStorage dataset too.
+    localStorage.removeItem("motosense_data");
+
+    alert("MotoSense history and measurements cleared.");
+
+  } catch (error) {
+    alert("Could not clear all data: " + error.message);
+  }
 }
+
+// ---------- INITIALIZATION ----------
 
 $("startBtn").addEventListener("click", startMonitoring);
 $("stopBtn").addEventListener("click", stopMonitoring);
 $("exportBtn").addEventListener("click", exportCSV);
+$("clearBtn").addEventListener("click", clearAllData);
 
-$("clearBtn").addEventListener("click", () => {
-  if (!confirm("Clear all saved MotoSense measurements and events?")) return;
-  history = [];
-  eventCount = 0;
-  $("eventsCount").textContent = "0";
-  localStorage.removeItem("motosense_history");
-  localStorage.removeItem("motosense_data");
-  renderEvents();
-});
-
-$("threshold").addEventListener("input", e => {
-  $("thresholdLabel").textContent = Number(e.target.value).toFixed(1) + " m/s²";
+$("threshold").addEventListener("input", event => {
+  $("thresholdLabel").textContent =
+    Number(event.target.value).toFixed(1) + " m/s²";
 });
 
 $("platform").textContent = navigator.platform || "Unknown";
 $("browser").textContent = navigator.userAgent;
 $("session").textContent = "Not started";
 
-try {
-  history = JSON.parse(localStorage.getItem("motosense_history") || "[]");
-  renderEvents();
-} catch(e) {
-  history = [];
-}
-
+loadEvents();
 drawChart();
+
 window.addEventListener("resize", drawChart);
+
+// Migrate old V3 localStorage measurements once.
+(async function initializeStorage() {
+  try {
+    await openDatabase();
+
+    const oldData = JSON.parse(
+      localStorage.getItem("motosense_data") || "[]"
+    );
+
+    if (Array.isArray(oldData) && oldData.length) {
+      await saveBatch(oldData);
+      localStorage.removeItem("motosense_data");
+    }
+
+    storageReady = true;
+    console.log("MotoSense storage ready.");
+
+  } catch (error) {
+    console.error("Storage initialization failed:", error);
+  }
+})();
 </script>
-</body>
-</html>
