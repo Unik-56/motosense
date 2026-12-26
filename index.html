@@ -1,0 +1,384 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MotoSense - Road Analyzer</title>
+
+<style>
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    background: #101827;
+    color: white;
+    font-family: Arial, sans-serif;
+    padding: 20px;
+}
+
+.container {
+    max-width: 750px;
+    margin: auto;
+}
+
+h1 {
+    color: #38bdf8;
+    font-size: 32px;
+}
+
+.subtitle {
+    color: #94a3b8;
+}
+
+.card {
+    background: #1e293b;
+    padding: 20px;
+    border-radius: 14px;
+    margin: 15px 0;
+}
+
+.metrics {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+}
+
+.metric {
+    background: #26364c;
+    padding: 18px;
+    border-radius: 12px;
+}
+
+.metric h2 {
+    color: #38bdf8;
+    font-size: 27px;
+    margin: 10px 0;
+}
+
+.metric p {
+    color: #94a3b8;
+    margin: 0;
+}
+
+button {
+    background: #38bdf8;
+    color: #101827;
+    border: none;
+    padding: 15px;
+    width: 100%;
+    border-radius: 9px;
+    font-size: 16px;
+    font-weight: bold;
+    cursor: pointer;
+    margin-top: 10px;
+}
+
+button.stop {
+    background: #ef4444;
+    color: white;
+}
+
+#status {
+    color: #fbbf24;
+}
+
+#history {
+    padding-left: 20px;
+    line-height: 2;
+}
+
+.small {
+    color: #94a3b8;
+    font-size: 13px;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <h1>🏍 MotoSense</h1>
+    <p class="subtitle">
+        Motorcycle Road Impact Analyzer
+    </p>
+
+    <div class="card">
+        <h3>Sensor Status</h3>
+        <p id="status">Not started</p>
+        <p class="small">
+            Start measurement to access available phone sensors.
+        </p>
+
+        <button id="start" onclick="startMeasurement()">
+            START MEASUREMENT
+        </button>
+
+        <button id="stop" class="stop"
+        onclick="stopMeasurement()" style="display:none">
+            STOP MEASUREMENT
+        </button>
+    </div>
+
+    <div class="metrics">
+
+        <div class="metric">
+            <p>GPS Velocity</p>
+            <h2 id="speed">-- km/h</h2>
+        </div>
+
+        <div class="metric">
+            <p>Acceleration</p>
+            <h2 id="acceleration">-- m/s²</h2>
+        </div>
+
+        <div class="metric">
+            <p>Peak Impact</p>
+            <h2 id="peak">0.00 m/s²</h2>
+        </div>
+
+        <div class="metric">
+            <p>Impact Events</p>
+            <h2 id="events">0</h2>
+        </div>
+
+    </div>
+
+    <div class="card">
+        <h3>Impact Analysis</h3>
+        <h2 id="severity">Waiting for data</h2>
+        <p id="description" class="small">
+            Start measurement to analyze movement.
+        </p>
+    </div>
+
+    <div class="card">
+        <h3>Impact History</h3>
+        <ul id="history">
+            <li>No impacts detected yet.</li>
+        </ul>
+    </div>
+
+    <p class="small">
+        MotoSense Prototype | Experimental measurements.
+        Not a certified suspension testing instrument.
+    </p>
+
+</div>
+
+<script>
+
+let peak = 0;
+let eventCount = 0;
+let lastEvent = 0;
+let active = false;
+let gpsWatcher = null;
+let motionHandler = null;
+
+let currentSpeed = null;
+
+const statusText = document.getElementById("status");
+
+async function startMeasurement() {
+
+    if (active) return;
+
+    if (!window.isSecureContext) {
+        statusText.innerText =
+        "Use HTTPS or localhost to access sensors.";
+        return;
+    }
+
+    if (!("DeviceMotionEvent" in window)) {
+        statusText.innerText =
+        "Motion sensors are not supported by this browser.";
+        return;
+    }
+
+    // Request permission on supported iPhones
+    if (typeof DeviceMotionEvent.requestPermission === "function") {
+        try {
+            const permission =
+            await DeviceMotionEvent.requestPermission();
+
+            if (permission !== "granted") {
+                statusText.innerText =
+                "Motion sensor permission denied.";
+                return;
+            }
+
+        } catch (error) {
+            statusText.innerText =
+            "Could not access motion sensor.";
+            return;
+        }
+    }
+
+    if (!navigator.geolocation) {
+        statusText.innerText = "GPS is not supported.";
+        return;
+    }
+
+    active = true;
+
+    document.getElementById("start").style.display = "none";
+    document.getElementById("stop").style.display = "block";
+
+    statusText.innerText = "Sensors active";
+
+    motionHandler = handleMotion;
+
+    window.addEventListener("devicemotion", motionHandler);
+
+    gpsWatcher = navigator.geolocation.watchPosition(
+
+        function(position) {
+
+            const speed = position.coords.speed;
+
+            if (speed !== null && speed !== undefined) {
+
+                currentSpeed = speed * 3.6;
+
+                document.getElementById("speed").innerText =
+                currentSpeed.toFixed(1) + " km/h";
+            }
+
+        },
+
+        function(error) {
+            statusText.innerText =
+            "GPS unavailable: " + error.message;
+        },
+
+        {
+            enableHighAccuracy: true,
+            maximumAge: 0
+        }
+
+    );
+}
+
+function handleMotion(event) {
+
+    let a = event.acceleration;
+
+    let magnitude;
+
+    if (a &&
+        a.x !== null &&
+        a.y !== null &&
+        a.z !== null) {
+
+        // Linear acceleration, gravity excluded
+        magnitude = Math.sqrt(
+            a.x * a.x +
+            a.y * a.y +
+            a.z * a.z
+        );
+
+    } else {
+
+        // Approximate dynamic acceleration
+        // using acceleration including gravity
+        let g = event.accelerationIncludingGravity;
+
+        if (!g || g.x === null ||
+            g.y === null || g.z === null) {
+            return;
+        }
+
+        let total = Math.sqrt(
+            g.x * g.x +
+            g.y * g.y +
+            g.z * g.z
+        );
+
+        magnitude = Math.abs(total - 9.81);
+    }
+
+    document.getElementById("acceleration").innerText =
+    magnitude.toFixed(2) + " m/s²";
+
+    if (magnitude > peak) {
+        peak = magnitude;
+
+        document.getElementById("peak").innerText =
+        peak.toFixed(2) + " m/s²";
+    }
+
+    // Experimental impact event detection
+    const threshold = 4.0;
+
+    const now = Date.now();
+
+    if (magnitude > threshold &&
+        now - lastEvent > 1000) {
+
+        lastEvent = now;
+        eventCount++;
+
+        document.getElementById("events").innerText =
+        eventCount;
+
+        const gForce = magnitude / 9.81;
+
+        document.getElementById("severity").innerText =
+        "Impact detected";
+
+        document.getElementById("description").innerText =
+        "Measured acceleration: " +
+        magnitude.toFixed(2) +
+        " m/s² (" + gForce.toFixed(2) + " g). " +
+        "GPS speed: " +
+        (currentSpeed === null ?
+        "Unavailable" : currentSpeed.toFixed(1) + " km/h");
+
+        const item = document.createElement("li");
+
+        item.innerText =
+        new Date().toLocaleTimeString() +
+        " | " +
+        magnitude.toFixed(2) +
+        " m/s² | " +
+        (currentSpeed === null ?
+        "No GPS speed" : currentSpeed.toFixed(1) + " km/h");
+
+        const history = document.getElementById("history");
+
+        if (eventCount === 1) {
+            history.innerHTML = "";
+        }
+
+        history.prepend(item);
+    }
+}
+
+function stopMeasurement() {
+
+    active = false;
+
+    if (motionHandler) {
+        window.removeEventListener(
+            "devicemotion", motionHandler
+        );
+    }
+
+    if (gpsWatcher !== null) {
+        navigator.geolocation.clearWatch(gpsWatcher);
+        gpsWatcher = null;
+    }
+
+    document.getElementById("start").style.display = "block";
+    document.getElementById("stop").style.display = "none";
+
+    statusText.innerText = "Measurement stopped";
+}
+
+</script>
+
+</body>
+</html>
