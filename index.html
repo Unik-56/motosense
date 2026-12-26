@@ -4,7 +4,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>MotoSense - Road Analyzer</title>
+
+<title>MotoSense | Road Impact Analyzer</title>
 
 <style>
 * {
@@ -13,49 +14,52 @@
 
 body {
     margin: 0;
-    background: #101827;
-    color: white;
-    font-family: Arial, sans-serif;
     padding: 20px;
+    background: #0b1120;
+    color: #e2e8f0;
+    font-family: Arial, sans-serif;
 }
 
 .container {
-    max-width: 750px;
+    max-width: 1000px;
     margin: auto;
+}
+
+header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    margin-bottom: 25px;
 }
 
 h1 {
     color: #38bdf8;
-    font-size: 32px;
+    margin-bottom: 5px;
 }
 
-.subtitle {
+.subtitle, .small {
     color: #94a3b8;
 }
 
 .card {
-    background: #1e293b;
+    background: #172338;
     padding: 20px;
+    border: 1px solid #263750;
     border-radius: 14px;
-    margin: 15px 0;
+    margin-bottom: 18px;
 }
 
 .metrics {
     display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 12px;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 14px;
 }
 
 .metric {
-    background: #26364c;
+    background: #1e3049;
     padding: 18px;
     border-radius: 12px;
-}
-
-.metric h2 {
-    color: #38bdf8;
-    font-size: 27px;
-    margin: 10px 0;
 }
 
 .metric p {
@@ -63,26 +67,51 @@ h1 {
     margin: 0;
 }
 
+.metric h2 {
+    color: #38bdf8;
+    font-size: 25px;
+    overflow-wrap: anywhere;
+}
+
 button {
     background: #38bdf8;
-    color: #101827;
-    border: none;
-    padding: 15px;
+    color: #08111e;
+    padding: 14px;
     width: 100%;
+    border: none;
     border-radius: 9px;
-    font-size: 16px;
     font-weight: bold;
+    font-size: 15px;
     cursor: pointer;
     margin-top: 10px;
 }
 
-button.stop {
+.stop {
     background: #ef4444;
     color: white;
 }
 
+canvas {
+    width: 100%;
+    background: #0b1120;
+    border-radius: 10px;
+    display: block;
+}
+
+.legend {
+    display: flex;
+    gap: 18px;
+    flex-wrap: wrap;
+    font-size: 13px;
+    margin: 12px 0;
+}
+
+.blue { color: #38bdf8; }
+.green { color: #22c55e; }
+.yellow { color: #facc15; }
+
 #status {
-    color: #fbbf24;
+    color: #facc15;
 }
 
 #history {
@@ -90,9 +119,9 @@ button.stop {
     line-height: 2;
 }
 
-.small {
-    color: #94a3b8;
-    font-size: 13px;
+@media(max-width:500px) {
+    body { padding: 12px; }
+    .metric h2 { font-size: 20px; }
 }
 </style>
 </head>
@@ -101,125 +130,236 @@ button.stop {
 
 <div class="container">
 
-    <h1>🏍 MotoSense</h1>
-    <p class="subtitle">
-        Motorcycle Road Impact Analyzer
-    </p>
-
-    <div class="card">
-        <h3>Sensor Status</h3>
-        <p id="status">Not started</p>
-        <p class="small">
-            Start measurement to access available phone sensors.
-        </p>
-
-        <button id="start" onclick="startMeasurement()">
-            START MEASUREMENT
-        </button>
-
-        <button id="stop" class="stop"
-        onclick="stopMeasurement()" style="display:none">
-            STOP MEASUREMENT
-        </button>
+<header>
+    <div>
+        <h1>🏍 MotoSense</h1>
+        <p class="subtitle">Motorcycle Road Impact Analyzer</p>
     </div>
+    <p id="status">● Offline</p>
+</header>
 
-    <div class="metrics">
-
-        <div class="metric">
-            <p>GPS Velocity</p>
-            <h2 id="speed">-- km/h</h2>
-        </div>
-
-        <div class="metric">
-            <p>Acceleration</p>
-            <h2 id="acceleration">-- m/s²</h2>
-        </div>
-
-        <div class="metric">
-            <p>Peak Impact</p>
-            <h2 id="peak">0.00 m/s²</h2>
-        </div>
-
-        <div class="metric">
-            <p>Impact Events</p>
-            <h2 id="events">0</h2>
-        </div>
-
-    </div>
-
-    <div class="card">
-        <h3>Impact Analysis</h3>
-        <h2 id="severity">Waiting for data</h2>
-        <p id="description" class="small">
-            Start measurement to analyze movement.
-        </p>
-    </div>
-
-    <div class="card">
-        <h3>Impact History</h3>
-        <ul id="history">
-            <li>No impacts detected yet.</li>
-        </ul>
-    </div>
+<div class="card">
+    <h3>Sensor Control</h3>
 
     <p class="small">
-        MotoSense Prototype | Experimental measurements.
-        Not a certified suspension testing instrument.
+        Start the phone sensors to collect measurement data.
     </p>
+
+    <button id="start" onclick="startMeasurement()">
+        START MEASUREMENT
+    </button>
+
+    <button id="stop" class="stop"
+    onclick="stopMeasurement()" style="display:none">
+        STOP MEASUREMENT
+    </button>
+</div>
+
+<div class="metrics">
+
+    <div class="metric">
+        <p>GPS Velocity</p>
+        <h2 id="speed">-- km/h</h2>
+    </div>
+
+    <div class="metric">
+        <p>Acceleration Magnitude</p>
+        <h2 id="acceleration">-- m/s²</h2>
+    </div>
+
+    <div class="metric">
+        <p>Peak Acceleration</p>
+        <h2 id="peak">0.00 m/s²</h2>
+    </div>
+
+    <div class="metric">
+        <p>Detected Events</p>
+        <h2 id="events">0</h2>
+    </div>
+
+</div>
+
+<div class="card">
+
+    <h3>Three-Axis Acceleration Monitor</h3>
+
+    <div class="legend">
+        <span class="blue">● X Axis</span>
+        <span class="green">● Y Axis</span>
+        <span class="yellow">● Z Axis</span>
+    </div>
+
+    <canvas id="graph" width="900" height="300"></canvas>
+
+    <p class="small">
+        Acceleration including gravity (m/s²).
+        Graph shows the latest 100 sensor samples.
+    </p>
+
+    <p id="axisX">X: -- m/s²</p>
+    <p id="axisY">Y: -- m/s²</p>
+    <p id="axisZ">Z: -- m/s²</p>
+
+</div>
+
+<div class="card">
+
+    <h3>Impact Analysis</h3>
+
+    <h2 id="severity">Waiting for data</h2>
+
+    <p id="description" class="small">
+        No measurement recorded.
+    </p>
+
+    <p class="small">
+        Experimental threshold: 4 m/s².
+        This is not a validated pothole or damage classifier.
+    </p>
+
+</div>
+
+<div class="card">
+
+    <h3>Impact History</h3>
+
+    <ul id="history">
+        <li>No events detected.</li>
+    </ul>
+
+</div>
+
+<p class="small">
+    MotoSense V2.0 | Experimental engineering prototype
+</p>
 
 </div>
 
 <script>
 
+let active = false;
 let peak = 0;
 let eventCount = 0;
 let lastEvent = 0;
-let active = false;
 let gpsWatcher = null;
+let currentSpeed = null;
 let motionHandler = null;
 
-let currentSpeed = null;
+const graph = document.getElementById("graph");
+const ctx = graph.getContext("2d");
 
-const statusText = document.getElementById("status");
+const maxPoints = 100;
+
+let xData = [];
+let yData = [];
+let zData = [];
+
+function updateGraph(x, y, z) {
+
+    xData.push(x);
+    yData.push(y);
+    zData.push(z);
+
+    if (xData.length > maxPoints) {
+        xData.shift();
+        yData.shift();
+        zData.shift();
+    }
+
+    document.getElementById("axisX").innerText =
+        "X: " + x.toFixed(2) + " m/s²";
+
+    document.getElementById("axisY").innerText =
+        "Y: " + y.toFixed(2) + " m/s²";
+
+    document.getElementById("axisZ").innerText =
+        "Z: " + z.toFixed(2) + " m/s²";
+
+    drawGraph();
+}
+
+function drawGraph() {
+
+    const w = graph.width;
+    const h = graph.height;
+
+    ctx.clearRect(0, 0, w, h);
+
+    const centre = h / 2;
+    const scale = 12;
+
+    // Horizontal zero line
+    ctx.strokeStyle = "#475569";
+    ctx.beginPath();
+    ctx.moveTo(0, centre);
+    ctx.lineTo(w, centre);
+    ctx.stroke();
+
+    function drawLine(data, color) {
+
+        if (data.length < 2) return;
+
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+
+        data.forEach((value, i) => {
+
+            const px = i * w / (maxPoints - 1);
+            const py = centre - value * scale;
+
+            if (i === 0) {
+                ctx.moveTo(px, py);
+            } else {
+                ctx.lineTo(px, py);
+            }
+
+        });
+
+        ctx.stroke();
+    }
+
+    drawLine(xData, "#38bdf8");
+    drawLine(yData, "#22c55e");
+    drawLine(zData, "#facc15");
+}
 
 async function startMeasurement() {
 
     if (active) return;
 
     if (!window.isSecureContext) {
-        statusText.innerText =
-        "Use HTTPS or localhost to access sensors.";
+        document.getElementById("status").innerText =
+            "HTTPS connection required";
         return;
     }
 
     if (!("DeviceMotionEvent" in window)) {
-        statusText.innerText =
-        "Motion sensors are not supported by this browser.";
+        document.getElementById("status").innerText =
+            "Motion sensor unavailable";
         return;
     }
 
-    // Request permission on supported iPhones
+    // Request permission on supported devices
     if (typeof DeviceMotionEvent.requestPermission === "function") {
+
         try {
+
             const permission =
-            await DeviceMotionEvent.requestPermission();
+                await DeviceMotionEvent.requestPermission();
 
             if (permission !== "granted") {
-                statusText.innerText =
-                "Motion sensor permission denied.";
+                document.getElementById("status").innerText =
+                    "Motion permission denied";
                 return;
             }
 
         } catch (error) {
-            statusText.innerText =
-            "Could not access motion sensor.";
+
+            document.getElementById("status").innerText =
+                "Motion permission error";
             return;
         }
-    }
-
-    if (!navigator.geolocation) {
-        statusText.innerText = "GPS is not supported.";
-        return;
     }
 
     active = true;
@@ -227,92 +367,103 @@ async function startMeasurement() {
     document.getElementById("start").style.display = "none";
     document.getElementById("stop").style.display = "block";
 
-    statusText.innerText = "Sensors active";
+    document.getElementById("status").innerText =
+        "● Sensors active";
 
     motionHandler = handleMotion;
 
     window.addEventListener("devicemotion", motionHandler);
 
-    gpsWatcher = navigator.geolocation.watchPosition(
+    if (navigator.geolocation) {
 
-        function(position) {
+        gpsWatcher = navigator.geolocation.watchPosition(
 
-            const speed = position.coords.speed;
+            function(position) {
 
-            if (speed !== null && speed !== undefined) {
+                const speed = position.coords.speed;
 
-                currentSpeed = speed * 3.6;
+                if (speed !== null && speed !== undefined) {
 
-                document.getElementById("speed").innerText =
-                currentSpeed.toFixed(1) + " km/h";
+                    currentSpeed = speed * 3.6;
+
+                    document.getElementById("speed").innerText =
+                        currentSpeed.toFixed(1) + " km/h";
+                }
+
+            },
+
+            function(error) {
+
+                document.getElementById("status").innerText =
+                    "Motion active; GPS unavailable";
+
+            },
+
+            {
+                enableHighAccuracy: true,
+                maximumAge: 0
             }
-
-        },
-
-        function(error) {
-            statusText.innerText =
-            "GPS unavailable: " + error.message;
-        },
-
-        {
-            enableHighAccuracy: true,
-            maximumAge: 0
-        }
-
-    );
+        );
+    }
 }
 
 function handleMotion(event) {
 
-    let a = event.acceleration;
+    const raw = event.accelerationIncludingGravity;
+
+    if (!raw ||
+        raw.x === null ||
+        raw.y === null ||
+        raw.z === null) {
+        return;
+    }
+
+    const x = raw.x;
+    const y = raw.y;
+    const z = raw.z;
+
+    // Update three-axis graph
+    updateGraph(x, y, z);
 
     let magnitude;
 
-    if (a &&
-        a.x !== null &&
-        a.y !== null &&
-        a.z !== null) {
+    const linear = event.acceleration;
 
-        // Linear acceleration, gravity excluded
+    if (linear &&
+        linear.x !== null &&
+        linear.y !== null &&
+        linear.z !== null) {
+
         magnitude = Math.sqrt(
-            a.x * a.x +
-            a.y * a.y +
-            a.z * a.z
+            linear.x * linear.x +
+            linear.y * linear.y +
+            linear.z * linear.z
         );
 
     } else {
 
         // Approximate dynamic acceleration
-        // using acceleration including gravity
-        let g = event.accelerationIncludingGravity;
-
-        if (!g || g.x === null ||
-            g.y === null || g.z === null) {
-            return;
-        }
-
-        let total = Math.sqrt(
-            g.x * g.x +
-            g.y * g.y +
-            g.z * g.z
+        // from total acceleration including gravity
+        const total = Math.sqrt(
+            x * x + y * y + z * z
         );
 
         magnitude = Math.abs(total - 9.81);
     }
 
     document.getElementById("acceleration").innerText =
-    magnitude.toFixed(2) + " m/s²";
+        magnitude.toFixed(2) + " m/s²";
 
     if (magnitude > peak) {
+
         peak = magnitude;
 
         document.getElementById("peak").innerText =
-        peak.toFixed(2) + " m/s²";
+            peak.toFixed(2) + " m/s²";
     }
 
-    // Experimental impact event detection
+    // Experimental event threshold
     const threshold = 4.0;
-
     const now = Date.now();
 
     if (magnitude > threshold &&
@@ -322,30 +473,29 @@ function handleMotion(event) {
         eventCount++;
 
         document.getElementById("events").innerText =
-        eventCount;
-
-        const gForce = magnitude / 9.81;
+            eventCount;
 
         document.getElementById("severity").innerText =
-        "Impact detected";
+            "Acceleration event detected";
 
         document.getElementById("description").innerText =
-        "Measured acceleration: " +
-        magnitude.toFixed(2) +
-        " m/s² (" + gForce.toFixed(2) + " g). " +
-        "GPS speed: " +
-        (currentSpeed === null ?
-        "Unavailable" : currentSpeed.toFixed(1) + " km/h");
+            "Magnitude: " + magnitude.toFixed(2) +
+            " m/s² | " +
+            "Speed: " +
+            (currentSpeed === null ?
+                "Unavailable" :
+                currentSpeed.toFixed(1) + " km/h");
 
         const item = document.createElement("li");
 
         item.innerText =
-        new Date().toLocaleTimeString() +
-        " | " +
-        magnitude.toFixed(2) +
-        " m/s² | " +
-        (currentSpeed === null ?
-        "No GPS speed" : currentSpeed.toFixed(1) + " km/h");
+            new Date().toLocaleTimeString() +
+            " | " +
+            magnitude.toFixed(2) +
+            " m/s² | " +
+            (currentSpeed === null ?
+                "No GPS speed" :
+                currentSpeed.toFixed(1) + " km/h");
 
         const history = document.getElementById("history");
 
@@ -363,7 +513,8 @@ function stopMeasurement() {
 
     if (motionHandler) {
         window.removeEventListener(
-            "devicemotion", motionHandler
+            "devicemotion",
+            motionHandler
         );
     }
 
@@ -375,8 +526,11 @@ function stopMeasurement() {
     document.getElementById("start").style.display = "block";
     document.getElementById("stop").style.display = "none";
 
-    statusText.innerText = "Measurement stopped";
+    document.getElementById("status").innerText =
+        "● Measurement stopped";
 }
+
+drawGraph();
 
 </script>
 
